@@ -23,7 +23,7 @@ classifiers = [
     "Topic :: Security",
 ]
 dependencies = [
-    "mcp>=1.26.0,<2",
+    "mcp>=1.26.0,<3",
 ]
 
 [project.scripts]
