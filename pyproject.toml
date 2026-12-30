@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "gluetun-recon-mcp"
-version = "0.0.0"
+version = "0.1.0"
 description = "Containerized security reconnaissance MCP orchestrator bound to a Gluetun VPN killswitch with strict argument validation and subprocess exit-code tracking."
 readme = "README.md"
 license = "Apache-2.0"
