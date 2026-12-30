@@ -97,22 +97,48 @@ class ProcessHandle(Protocol):
 class ProcessRunner(Protocol):
     """Pluggable process launcher (allows deterministic offline testing)."""
 
-    def spawn(self, command: list[str], *, cwd: Path | None = None) -> ProcessHandle: ...
+    def spawn(
+        self,
+        command: list[str],
+        *,
+        cwd: Path | None = None,
+        stdout_path: Path | None = None,
+        stderr_path: Path | None = None,
+    ) -> ProcessHandle: ...
 
 
 class SubprocessRunner:
-    """Default runner executing argv lists directly with shell=False."""
+    """Default runner executing argv lists directly with shell=False.
 
-    def spawn(self, command: list[str], *, cwd: Path | None = None) -> ProcessHandle:
-        return subprocess.Popen(
-            list(command),
-            shell=False,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            cwd=cwd,
-            start_new_session=True,
-        )
+    Redirects stdout/stderr to log files when supplied (or DEVNULL otherwise)
+    so subprocesses writing >64 KiB can never deadlock on full OS pipes.
+    """
+
+    def spawn(
+        self,
+        command: list[str],
+        *,
+        cwd: Path | None = None,
+        stdout_path: Path | None = None,
+        stderr_path: Path | None = None,
+    ) -> ProcessHandle:
+        stdout_fh = stdout_path.open("wb") if stdout_path is not None else None
+        stderr_fh = stderr_path.open("wb") if stderr_path is not None else None
+        try:
+            return subprocess.Popen(
+                list(command),
+                shell=False,
+                stdin=subprocess.DEVNULL,
+                stdout=stdout_fh if stdout_fh is not None else subprocess.DEVNULL,
+                stderr=stderr_fh if stderr_fh is not None else subprocess.DEVNULL,
+                cwd=cwd,
+                start_new_session=True,
+            )
+        finally:
+            if stdout_fh is not None:
+                stdout_fh.close()
+            if stderr_fh is not None:
+                stderr_fh.close()
 
 
 def _validate_command(command: Sequence[str]) -> tuple[str, ...]:
@@ -201,14 +227,23 @@ class JobManager:
         engagement_dir = self._engagements_dir / clean_engagement
         engagement_dir.mkdir(parents=True, exist_ok=True)
 
+        job_id = f"job-{tool}-{uuid.uuid4().hex[:12]}"
         resolved_output: str | None = None
+        stdout_log: Path | None = None
+        stderr_log: Path | None = None
         if output_file is not None:
             safe_out = validate_output_path(output_file, engagement_dir)
             safe_out.parent.mkdir(parents=True, exist_ok=True)
             resolved_output = str(safe_out)
+            stdout_log = safe_out.parent / f"{job_id}.stdout.log"
+            stderr_log = safe_out.parent / f"{job_id}.stderr.log"
 
-        job_id = f"job-{tool}-{uuid.uuid4().hex[:12]}"
-        handle = self._runner.spawn(list(argv), cwd=cwd)
+        handle = self._runner.spawn(
+            list(argv),
+            cwd=cwd,
+            stdout_path=stdout_log,
+            stderr_path=stderr_log,
+        )
         started_at = _utc_now_iso()
 
         record = JobRecord(

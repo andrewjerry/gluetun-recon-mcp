@@ -22,3 +22,14 @@ def test_dockerfiles_use_renamed_base_image() -> None:
     for service in ("recon", "crawl", "scan", "ports"):
         dockerfile = (ROOT / "docker" / service / "Dockerfile").read_text(encoding="utf-8")
         assert "FROM gluetun-recon-base" in dockerfile
+
+
+def test_images_avoid_latest_and_non_root_user_configured() -> None:
+    compose = (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    assert ":latest" not in compose
+
+    for service in ("base", "recon", "crawl", "scan", "ports"):
+        dockerfile = (ROOT / "docker" / service / "Dockerfile").read_text(encoding="utf-8")
+        assert ":latest" not in dockerfile
+        if service != "ports":
+            assert "USER recon" in dockerfile

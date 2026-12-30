@@ -49,7 +49,14 @@ class FakeRunner:
         self._handle = handle
         self.commands: list[list[str]] = []
 
-    def spawn(self, command: list[str], *, cwd: Path | None = None) -> FakeHandle:
+    def spawn(
+        self,
+        command: list[str],
+        *,
+        cwd: Path | None = None,
+        stdout_path: Path | None = None,
+        stderr_path: Path | None = None,
+    ) -> FakeHandle:
         self.commands.append(command)
         return self._handle
 
@@ -166,3 +173,44 @@ def test_no_kill_dash_zero_in_source_package() -> None:
         text = py_file.read_text(encoding="utf-8")
         assert '"kill", "-0"' not in text
         assert "kill -0" not in text
+
+
+def test_job_manager_handles_large_stdout_stderr_without_deadlock(tmp_path: Path) -> None:
+    eng_dir = tmp_path / "engagements"
+    manager = JobManager(eng_dir)
+    out = eng_dir / "lab-01" / "flood.txt"
+    payload_bytes = 160 * 1024  # >128 KiB, well above the 64 KiB OS pipe buffer.
+    script = (
+        f"import sys; data = b'x' * {payload_bytes}; "
+        "sys.stdout.buffer.write(data); sys.stdout.buffer.flush(); "
+        "sys.stderr.buffer.write(data); sys.stderr.buffer.flush()"
+    )
+
+    record = manager.start_job(
+        "flood",
+        "example.com",
+        "lab-01",
+        [sys.executable, "-c", script],
+        output_file=out,
+        timeout_seconds=10,
+    )
+    done = manager.wait_job(record.job_id, timeout=10)
+
+    assert done.state is JobState.COMPLETED
+    assert done.exit_code == 0
+    stdout_log = out.parent / f"{record.job_id}.stdout.log"
+    stderr_log = out.parent / f"{record.job_id}.stderr.log"
+    assert stdout_log.stat().st_size == payload_bytes
+    assert stderr_log.stat().st_size == payload_bytes
+
+    # Without output_file, stdout/stderr go to DEVNULL and also never deadlock.
+    record_devnull = manager.start_job(
+        "flood",
+        "example.com",
+        "lab-01",
+        [sys.executable, "-c", script],
+        timeout_seconds=10,
+    )
+    done_devnull = manager.wait_job(record_devnull.job_id, timeout=10)
+    assert done_devnull.state is JobState.COMPLETED
+    assert done_devnull.exit_code == 0

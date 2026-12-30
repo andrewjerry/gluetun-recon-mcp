@@ -38,7 +38,14 @@ class MockHandle:
 
 
 class MockRunner:
-    def spawn(self, command: list[str], *, cwd: Path | None = None) -> MockHandle:
+    def spawn(
+        self,
+        command: list[str],
+        *,
+        cwd: Path | None = None,
+        stdout_path: Path | None = None,
+        stderr_path: Path | None = None,
+    ) -> MockHandle:
         return MockHandle()
 
 

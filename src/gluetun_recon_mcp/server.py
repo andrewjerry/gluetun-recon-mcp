@@ -72,6 +72,11 @@ def _container_output_path(host_output: Path, engagements_dir: Path) -> str:
     return f"/app/engagements/{rel.as_posix()}"
 
 
+def _container_wordlist_path(host_wordlist: Path, wordlist_dir: Path) -> str:
+    rel = host_wordlist.resolve(strict=False).relative_to(wordlist_dir.resolve(strict=False))
+    return f"/wordlists/{rel.as_posix()}"
+
+
 def _docker_exec(container: str, tool_argv: list[str]) -> list[str]:
     return ["docker", "exec", container, *tool_argv]
 
@@ -356,6 +361,8 @@ def create_server(
                     _container_output_path(out, eng_dir),
                     rate_limit=arguments.get("rate_limit", 50),
                 )
+                wl_idx = tool_argv.index("-w") + 1
+                tool_argv[wl_idx] = _container_wordlist_path(Path(tool_argv[wl_idx]), wl_dir)
                 timeout = validate_timeout(arguments.get("timeout_seconds", 300))
                 record = manager.start_job(
                     "ffuf",
