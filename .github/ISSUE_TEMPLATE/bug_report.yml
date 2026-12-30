@@ -1,0 +1,25 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in gluetun-recon-mcp
+labels: ["bug"]
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Minimal steps or command sequence to reproduce the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs Actual Behavior
+      description: Describe what you expected to happen and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime / OS Version
+      placeholder: e.g., Python 3.12, Docker 28.x, macOS 15 / Ubuntu 24.04
+    validations:
+      required: true

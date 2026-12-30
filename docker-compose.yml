@@ -1,0 +1,116 @@
+services:
+  gluetun:
+    image: qmcgaw/gluetun:latest
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      # VPN Configuration (set in .env; never commit credentials)
+      - VPN_SERVICE_PROVIDER=${VPN_SERVICE_PROVIDER}
+      - VPN_TYPE=${VPN_TYPE:-wireguard}
+      - WIREGUARD_PRIVATE_KEY=${WIREGUARD_PRIVATE_KEY}
+      - WIREGUARD_ADDRESSES=${WIREGUARD_ADDRESSES}
+      - SERVER_REGIONS=${SERVER_REGIONS:-Netherlands}
+
+      # Firewall & Killswitch
+      - FIREWALL=${FIREWALL:-on}
+      - FIREWALL_OUTBOUND_SUBNETS=${FIREWALL_OUTBOUND_SUBNETS:-172.16.0.0/12}
+      - BLOCK_MALICIOUS=${BLOCK_MALICIOUS:-on}
+
+      # DNS Configuration (DNS over HTTPS)
+      - DNS_SERVER=${DNS_SERVER:-on}
+      - DNS_UPSTREAM_RESOLVERS=${DNS_UPSTREAM_RESOLVERS:-cloudflare,quad9}
+      - DNS_UPSTREAM_RESOLVER_TYPE=${DNS_UPSTREAM_RESOLVER_TYPE:-doh}
+      - DNS_KEEP_NAMESERVERS=${DNS_KEEP_NAMESERVERS:-no}
+      - DNS_ADDRESS=${DNS_ADDRESS:-127.0.0.1}
+      - DNS_SERVER_VERBOSITY=${DNS_SERVER_VERBOSITY:-0}
+
+      # Health Check
+      - HEALTH_VPN_DURATION_INITIAL=30s
+    ports:
+      - "127.0.0.1:8000:8000" # Control server for local health checks only
+    restart: unless-stopped
+    networks:
+      - testinfra
+    healthcheck:
+      test: ["CMD", "test", "-d", "/sys/class/net/tun0"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+
+  # Build-only shared base image referenced by tool containers via FROM gluetun-recon-base.
+  base:
+    build:
+      context: ./docker/base
+    image: gluetun-recon-base
+
+  # Tool containers — all bound to Gluetun's network namespace and killswitch.
+  recon: # subfinder + httpx-pd
+    build:
+      context: ./docker/recon
+    container_name: recon
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - ./engagements:/app/engagements
+      - ./wordlists:/wordlists:ro
+    restart: unless-stopped
+
+  crawl: # katana + ffuf
+    build:
+      context: ./docker/crawl
+    container_name: crawl
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - ./engagements:/app/engagements
+      - ./wordlists:/wordlists:ro
+    restart: unless-stopped
+
+  scan: # nuclei
+    build:
+      context: ./docker/scan
+    container_name: scan
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - ./engagements:/app/engagements
+      - ./.nuclei-templates:/root/.local/share/nuclei/templates
+    restart: unless-stopped
+
+  ports: # nmap + dnsx
+    build:
+      context: ./docker/ports
+    container_name: ports
+    network_mode: "service:gluetun"
+    depends_on:
+      gluetun:
+        condition: service_healthy
+    volumes:
+      - ./engagements:/app/engagements
+    restart: unless-stopped
+
+  # Isolated local lab target (loopback only — never exposed on 0.0.0.0).
+  dvwa:
+    image: citizenstig/dvwa
+    container_name: dvwa
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - ./docker/testinfra/dvwa-config.inc.php:/var/www/html/config/config.inc.php:ro
+    networks:
+      - testinfra
+    restart: unless-stopped
+
+networks:
+  testinfra:
+    driver: bridge

@@ -1,0 +1,70 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gluetun-recon-mcp"
+version = "0.0.0"
+description = "Containerized security reconnaissance MCP orchestrator bound to a Gluetun VPN killswitch with strict argument validation and subprocess exit-code tracking."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+authors = [{ name = "Andrew Jerry" }]
+keywords = ["mcp", "security", "recon", "gluetun", "vpn", "docker"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+dependencies = [
+    "mcp>=1.26.0,<2",
+]
+
+[project.scripts]
+gluetun-recon-mcp = "gluetun_recon_mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/andrewjerry/gluetun-recon-mcp"
+Repository = "https://github.com/andrewjerry/gluetun-recon-mcp"
+Issues = "https://github.com/andrewjerry/gluetun-recon-mcp/issues"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15.0",
+    "pytest>=8.3.0",
+    "ruff>=0.9.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gluetun_recon_mcp"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S108", "S603", "S607"]
+"examples/**" = ["S603", "S607"]
+"src/gluetun_recon_mcp/jobs.py" = ["S603"]
+"src/gluetun_recon_mcp/server.py" = ["S603", "S607"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["gluetun_recon_mcp"]
+mypy_path = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-v"

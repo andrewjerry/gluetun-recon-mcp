@@ -18,6 +18,11 @@ Thumbs.db
 .dev.vars
 .sesskey
 
+# Local runtime state & wordlists
+engagements/
+.nuclei-templates/
+wordlists/
+
 # Python
 .venv/
 venv/
