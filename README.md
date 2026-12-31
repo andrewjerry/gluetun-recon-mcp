@@ -1,5 +1,7 @@
 # gluetun-recon-mcp
 
+<!-- mcp-name: io.github.andrewjerry/gluetun-recon-mcp -->
+
 [![CI](https://github.com/andrewjerry/gluetun-recon-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewjerry/gluetun-recon-mcp/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/gluetun-recon-mcp)](https://pypi.org/project/gluetun-recon-mcp/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -13,6 +15,22 @@ Install with `uv`:
 
 ```bash
 uv pip install gluetun-recon-mcp
+```
+
+Or add it to Claude Code / Cursor:
+
+```json
+{
+  "mcpServers": {
+    "gluetun-recon": {
+      "command": "uvx",
+      "args": ["gluetun-recon-mcp"],
+      "env": {
+        "GLUETUN_RECON_HOME": "/path/to/gluetun-recon-mcp"
+      }
+    }
+  }
+}
 ```
 
 Validate tool arguments and run a tracked job offline:

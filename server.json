@@ -1,0 +1,29 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.andrewjerry/gluetun-recon-mcp",
+  "description": "Gluetun-bound recon MCP orchestrator with strict argument validation and exit-code tracking.",
+  "repository": {
+    "url": "https://github.com/andrewjerry/gluetun-recon-mcp",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "gluetun-recon-mcp",
+      "version": "0.1.0",
+      "runtimeHint": "uvx",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "GLUETUN_RECON_HOME",
+          "description": "Base directory for engagements, wordlists, and docker-compose.yml. Defaults to the current working directory.",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}
