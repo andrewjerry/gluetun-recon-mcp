@@ -1,7 +1,7 @@
 # gluetun-recon-mcp
 
 [![CI](https://github.com/andrewjerry/gluetun-recon-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/andrewjerry/gluetun-recon-mcp/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/andrewjerry/gluetun-recon-mcp)](https://github.com/andrewjerry/gluetun-recon-mcp/releases)
+[![PyPI](https://img.shields.io/pypi/v/gluetun-recon-mcp)](https://pypi.org/project/gluetun-recon-mcp/)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 
